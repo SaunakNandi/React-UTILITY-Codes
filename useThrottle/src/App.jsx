@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useThrottle } from "./useThrottle";
 import "./App.css";
 import { useScroll } from "./use-scroll";
 
@@ -28,11 +27,24 @@ function App() {
   }, []);
 
   return (
-    <div style={{ height: "200vh", padding: "20px" }}>
-      {/* Output the throttled scroll position */}
+    <div style={{ height: "400vh", padding: "20px", overflow: "auto" }}>
+      {
+        /* Output the throttled scroll position */ console.log(
+          "throttledScrollPosition ",
+          scrollPosition,
+        )
+      }
       <h1 style={{ position: "fixed" }}>
-        Throttled Scroll Position: {Math.round(throttledScrollPosition)}px
+        Throttled Scroll Position: {Math.round(scrollPosition)}px
       </h1>
+      {scrollPosition > 400 && (
+        <button
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          style={{ position: "fixed", bottom: "24px", right: "24px" }}
+        >
+          ⬆️ Top
+        </button>
+      )}
     </div>
   );
 }
