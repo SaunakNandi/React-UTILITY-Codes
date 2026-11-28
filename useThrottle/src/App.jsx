@@ -6,7 +6,7 @@ const delay = 300;
 function App() {
   const [scrollPosition, setScrollPosition] = useState(0);
 
-  const handleScroll = (event) => {
+  const handleScroll = () => {
     const position = window.scrollY; // Get the vertical scroll position
     setScrollPosition(position); // Set the scroll position in state
   };
