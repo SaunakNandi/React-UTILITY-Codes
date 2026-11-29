@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface postDataType {
   count: number;
@@ -7,31 +7,45 @@ interface postDataType {
 }
 
 export function LikeButton({ post }: { post: postDataType }) {
-  const [isPending, setIsPending] = useState<boolean>(false);
   const [likeCount, setLikeCount] = useState(post.count);
   const [liked, setLiked] = useState(post.like);
+  const lastMutationIdRef = useRef(0);
+  const abortcontrollerRef = useRef<AbortController | null>(null);
 
+  useEffect(() => {
+    return () => abortcontrollerRef.current?.abort();
+  }, []);
   async function handleLikes() {
-    if (isPending) return;
+    if (abortcontrollerRef.current) abortcontrollerRef.current.abort();
+
+    const controller = new AbortController();
+    abortcontrollerRef.current = controller;
+
     const previousLike = liked;
     const previousLikeCount = likeCount;
-
+    const nextLikeCount = previousLike
+      ? previousLikeCount - 1
+      : previousLikeCount + 1;
+    const currentMutationId = ++lastMutationIdRef.current;
     setLiked(!previousLike);
-    setLikeCount(previousLike ? previousLikeCount - 1 : previousLikeCount + 1);
-    setIsPending(true);
+    setLikeCount(nextLikeCount);
 
     try {
       const res = await fetch(`/api/${post.postId}/likes`, {
         method: "POST",
-        body: JSON.stringify({ likescount: previousLikeCount + 1 }),
+        body: JSON.stringify({ likescount: nextLikeCount }),
+        signal: controller.signal,
       });
       if (!res.ok) throw new Error("failed to fetch update like ");
     } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return;
+      }
+      if (currentMutationId === lastMutationIdRef.current) {
+        setLiked(previousLike);
+        setLikeCount(previousLikeCount);
+      }
       console.log("error ", error);
-      setLiked(previousLike);
-      setLikeCount(previousLikeCount);
-    } finally {
-      setIsPending(false);
     }
   }
   return <button onClick={handleLikes}>👍🏻</button>;
